@@ -258,9 +258,9 @@ def playoff_summary(record: dict[str, Any]) -> dict[str, int]:
     wins = as_int(record.get("wins"))
     draws = as_int(record.get("ties"))
     losses = as_int(record.get("losses"))
-    games_played = as_int(record.get("gamesPlayedPlayoff"))
-    if not games_played:
-        games_played = wins + draws + losses
+    # The leaderboard's W/D/L cover every competitive game, playoffs included;
+    # gamesPlayedPlayoff counts playoff games only, so it can't be the total.
+    games_played = wins + draws + losses
     goals_for = as_int(record.get("goals"))
     goals_against = as_int(record.get("goalsAgainst"))
     return {

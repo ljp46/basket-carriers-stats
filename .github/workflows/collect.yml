@@ -23,7 +23,7 @@ jobs:
   collect:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       # Always start from the latest main, even when re-running an older run,
@@ -73,4 +73,14 @@ jobs:
           path: .
       - name: Publish refreshed dashboard
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub sometimes can't see the just-uploaded site yet ("No artifacts named
+      # github-pages"). Give it a moment and publish once more before failing.
+      - name: Wait before retrying publish
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+      - name: Publish refreshed dashboard (retry)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
