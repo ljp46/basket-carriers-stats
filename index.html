@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Mono:wght@400;500&amp;family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" href="assets/wacky-wombats-crest-64.png" />
-    <link rel="stylesheet" href="styles.css?v=31" />
+    <link rel="stylesheet" href="styles.css?v=32" />
   </head>
   <body>
     <div class="noise" aria-hidden="true"></div>
@@ -66,7 +66,7 @@
                   <div><b data-card-stat="apps">—</b><small>APP</small></div><div><b data-card-stat="goals">—</b><small>G</small></div>
                   <div><b data-card-stat="assists">—</b><small>A</small></div><div><b data-card-stat="averageRating">—</b><small>AVG</small></div>
                 </div>
-                <div class="stat-destinations"><span>FC27</span><span>SESSION</span><span>CAREER</span></div>
+                <div class="stat-destinations"><span>FC27</span><span>SESSION</span><span>CAREER</span><span>PLAYOFFS</span></div>
                 <span class="open-dossier">OPEN PLAYER DOSSIER →</span>
               </div>
             </article>
@@ -84,7 +84,7 @@
                   <div><b data-card-stat="apps">—</b><small>APP</small></div><div><b data-card-stat="goals">—</b><small>G</small></div>
                   <div><b data-card-stat="assists">—</b><small>A</small></div><div><b data-card-stat="averageRating">—</b><small>AVG</small></div>
                 </div>
-                <div class="stat-destinations"><span>FC27</span><span>SESSION</span><span>CAREER</span></div>
+                <div class="stat-destinations"><span>FC27</span><span>SESSION</span><span>CAREER</span><span>PLAYOFFS</span></div>
                 <span class="open-dossier">OPEN PLAYER DOSSIER →</span>
               </div>
             </article>
@@ -102,11 +102,21 @@
                   <div><b data-card-stat="apps">—</b><small>APP</small></div><div><b data-card-stat="goals">—</b><small>G</small></div>
                   <div><b data-card-stat="assists">—</b><small>A</small></div><div><b data-card-stat="averageRating">—</b><small>AVG</small></div>
                 </div>
-                <div class="stat-destinations"><span>FC27</span><span>SESSION</span><span>CAREER</span></div>
+                <div class="stat-destinations"><span>FC27</span><span>SESSION</span><span>CAREER</span><span>PLAYOFFS</span></div>
                 <span class="open-dossier">OPEN PLAYER DOSSIER →</span>
               </div>
             </article>
           </div>
+
+          <section class="playoff-section" id="playoff-section" aria-labelledby="playoff-title" hidden>
+            <header class="legacy-tracking-head">
+              <div><small>FC27 · PLAYOFF RECORD</small><h3 id="playoff-title">PLAYOFFS</h3></div>
+              <span id="playoff-line"></span>
+            </header>
+            <div class="playoff-record" id="playoff-record"></div>
+            <div class="playoff-leaders" id="playoff-leaders"></div>
+            <ol class="playoff-results" id="playoff-results"></ol>
+          </section>
 
           <section class="legacy-tracking" aria-labelledby="record-watch-title">
             <header class="legacy-tracking-head">
@@ -439,6 +449,7 @@
             <button type="button" data-compare-scope="session" aria-pressed="false">SESSION</button>
             <button type="button" data-compare-scope="fc27" class="active" aria-pressed="true">FC27</button>
             <button type="button" data-compare-scope="career" aria-pressed="false">CAREER</button>
+            <button type="button" data-compare-scope="playoffs" aria-pressed="false">PLAYOFFS</button>
           </div>
           <div class="compare-toggle" role="group" aria-label="Totals or per 90 minutes">
             <button type="button" data-compare-mode="total" class="active" aria-pressed="true">TOTALS</button>
@@ -474,6 +485,7 @@
           <button type="button" data-scope="session">SESSION</button>
           <button type="button" data-scope="fc27" class="active">FC27</button>
           <button type="button" data-scope="career">CAREER</button>
+          <button type="button" data-scope="playoffs">PLAYOFFS</button>
         </nav>
 
         <div class="dossier-context">
@@ -499,6 +511,6 @@
       </div>
     </dialog>
 
-    <script src="app.js?v=27" defer></script>
+    <script src="app.js?v=28" defer></script>
   </body>
 </html>

@@ -138,7 +138,13 @@ function setGroup(name, entries) {
   group.innerHTML = entries.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
 }
 
+// Playoff games count in FC27 and Career as well; this scope isolates them.
+const playoffMatches = () => (archive.matches || []).filter((match) => match.match_type === "playoffMatch");
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const matchCount = (count) => `${count} MATCH${count === 1 ? "" : "ES"}`;
+
 function scopeStats(player, scope) {
+  if (scope === "playoffs") return aggregate(player, playoffMatches());
   const all = officialSeasonStats(player);
   if (scope === "session") return aggregate(player, recentSession(archive.matches || []));
   if (scope === "career") return careerStats(player, all);
@@ -333,8 +339,10 @@ function renderCompare() {
   const sessionMatches = recentSession(archive.matches || []);
   const total = (archive.matches || []).length;
   const scopeText = compareScope === "session"
-    ? (sessionMatches.length ? `LATEST SESSION · ${sessionMatches.length} MATCH${sessionMatches.length === 1 ? "" : "ES"} · ${new Date(sessionMatches[0].timestamp * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase()}` : "NO SESSION YET")
-    : `${compareScope === "career" ? "WACKY WOMBATS CAREER" : "FC27 RECORD"} · ${total} MATCH${total === 1 ? "" : "ES"}`;
+    ? (sessionMatches.length ? `LATEST SESSION · ${matchCount(sessionMatches.length)} · ${new Date(sessionMatches[0].timestamp * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase()}` : "NO SESSION YET")
+    : compareScope === "playoffs"
+      ? (playoffMatches().length ? `PLAYOFFS · ${matchCount(playoffMatches().length)}` : "NO PLAYOFF GAMES YET")
+      : `${compareScope === "career" ? "WACKY WOMBATS CAREER" : "FC27 RECORD"} · ${matchCount(total)}`;
   document.querySelector("#compare-context").textContent = compareMode === "per90"
     ? `${scopeText} · RATES USE MINUTES PLAYED, SO SHORT SPELLS SWING THEM`
     : scopeText;
@@ -346,6 +354,43 @@ function renderCompare() {
     const active = button.dataset.compareMode === compareMode;
     button.classList.toggle("active", active); button.setAttribute("aria-pressed", String(active));
   });
+}
+
+function renderPlayoffs() {
+  const section = document.querySelector("#playoff-section");
+  if (!section) return;
+  const matches = [...playoffMatches()].sort((a, b) => b.timestamp - a.timestamp);
+  section.hidden = !matches.length;
+  if (!matches.length) return;
+
+  const count = (result) => matches.filter((match) => match.result === result).length;
+  const goalsFor = matches.reduce((sum, match) => sum + Number(match.score_for || 0), 0);
+  const goalsAgainst = matches.reduce((sum, match) => sum + Number(match.score_against || 0), 0);
+  const gd = goalsFor - goalsAgainst;
+  const record = [["PLAYED", matches.length], ["WON", count("W")], ["DRAWN", count("D")], ["LOST", count("L")], ["GOALS FOR", goalsFor], ["AGAINST", goalsAgainst], ["DIFFERENCE", `${gd > 0 ? "+" : ""}${gd}`]];
+  document.querySelector("#playoff-record").innerHTML = record.map(([label, value]) => `<div><strong>${value}</strong><small>${label}</small></div>`).join("");
+  document.querySelector("#playoff-line").textContent = `${count("W")}W ${count("D")}D ${count("L")}L · PLAYOFF GAMES ALSO COUNT IN FC27`;
+
+  const totals = PLAYER_ORDER.map((player) => ({ player, stats: aggregate(player, matches) }));
+  const leader = (label, key) => {
+    const top = Math.max(...totals.map(({ stats }) => stats[key]));
+    const names = top > 0 ? totals.filter(({ stats }) => stats[key] === top).map(({ player }) => PLAYER_META[player].name).join(" · ") : "—";
+    return `<div><small>${label}</small><strong>${names}</strong><b>${top > 0 ? top : ""}</b></div>`;
+  };
+  document.querySelector("#playoff-leaders").innerHTML = leader("TOP SCORER", "goals") + leader("TOP ASSISTER", "assists");
+
+  document.querySelector("#playoff-results").innerHTML = matches.map((match) => {
+    const date = new Date(match.timestamp * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase();
+    const scorers = (match.players || []).filter((row) => Number(row.goals) > 0)
+      .sort((a, b) => b.goals - a.goals)
+      .map((row) => `${escapeHtml(PLAYER_META[row.display_name]?.name.split(" ").pop() || row.display_name)} ${row.goals}`).join(" · ");
+    return `<li>
+      <span class="playoff-date">${date}</span>
+      <span class="playoff-opponent"><strong>${escapeHtml(match.opponent?.name || "Unknown club")}</strong><small>${scorers || "NO GOALSCORERS"}${match.winner_by_dnf ? " · OPPONENT QUIT" : ""}</small></span>
+      <span class="playoff-score">${match.score_for}–${match.score_against}</span>
+      <span class="playoff-result result-${match.result.toLowerCase()}">${match.result}</span>
+    </li>`;
+  }).join("");
 }
 
 function renderDossier() {
@@ -362,7 +407,7 @@ function renderDossier() {
   dossier.querySelector("#dossier-position").textContent = meta.position;
   dossier.querySelector("#dossier-height").textContent = profile.height_cm ? `${profile.height_cm} CM` : "—";
   dossier.querySelector("#dossier-minutes").textContent = stats.seconds === null ? `${formatNumber(aggregate(currentPlayer, archive.matches || []).seconds / 60)} FC27` : formatNumber(stats.seconds / 60);
-  dossier.querySelector("#dossier-scope-label").textContent = currentScope === "session" ? "LATEST SESSION" : currentScope === "career" ? "WACKY WOMBATS CAREER" : "FC27 RECORD";
+  dossier.querySelector("#dossier-scope-label").textContent = currentScope === "session" ? "LATEST SESSION" : currentScope === "career" ? "WACKY WOMBATS CAREER" : currentScope === "playoffs" ? "PLAYOFF RECORD" : "FC27 RECORD";
   dossier.querySelector("#dossier-updated").textContent = archive.last_updated ? `UPDATED ${new Date(archive.last_updated).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).toUpperCase()}` : "AWAITING LIVE ARCHIVE";
   dossier.querySelectorAll("[data-scope]").forEach((button) => button.classList.toggle("active", button.dataset.scope === currentScope));
   dossier.querySelectorAll("[data-dossier-stat]").forEach((element) => {
@@ -408,6 +453,7 @@ function updateMainCards() {
   const archiveDelayed = !Number.isFinite(lastUpdated) || Date.now() - lastUpdated > 6 * 60 * 60 * 1000;
   document.querySelector("#data-status").textContent = !archive.club ? "WAITING FOR CLUB" : archiveDelayed ? "ARCHIVE DELAYED" : games ? "LIVE ARCHIVE" : "AWAITING MATCH";
   renderLegacyTracking();
+  renderPlayoffs();
   renderCompare();
 }
 

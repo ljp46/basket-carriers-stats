@@ -1300,7 +1300,7 @@ a { color: inherit; }
 .dossier-meta small { color: #747c75; font: .42rem var(--mono); letter-spacing: .12em; }
 .dossier-meta b { margin-top: 6px; font: .9rem var(--display); }
 
-.dossier-scopes { position: relative; display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid rgba(255,255,255,.14); }
+.dossier-scopes { position: relative; display: grid; grid-template-columns: repeat(4,1fr); border-bottom: 1px solid rgba(255,255,255,.14); }
 .dossier-scopes button { min-height: 57px; border: 0; border-right: 1px solid rgba(255,255,255,.12); color: #777f78; background: transparent; font: 600 .58rem var(--mono); letter-spacing: .15em; cursor: pointer; }
 .dossier-scopes button:last-child { border-right: 0; }
 .dossier-scopes button.active { color: #070908; background: #f0d24a; }
@@ -1422,4 +1422,42 @@ a { color: inherit; }
   .compare-table td { padding: 10px 8px; font-size: .8rem; }
   .compare-table td:last-child { padding-right: 16px; }
   .compare-table td.is-text { font-size: .58rem; letter-spacing: -.02em; }
+}
+
+/* FC27 playoffs panel (main page) */
+.playoff-section { border-top: 1px solid rgba(233,226,211,.16); background: linear-gradient(180deg, rgba(28,56,245,.1), transparent 70%), #07090b; }
+.playoff-section .legacy-tracking-head > span { color: #b9a46a; }
+.playoff-record { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); border-bottom: 1px solid rgba(233,226,211,.13); }
+.playoff-record div { display: flex; min-height: 78px; padding: 12px 6px; border-right: 1px solid rgba(233,226,211,.1); align-items: center; justify-content: center; flex-direction: column; }
+.playoff-record div:last-child { border-right: 0; }
+.playoff-record strong { color: #fff7e9; font: 1.45rem var(--display); letter-spacing: -.04em; }
+.playoff-record div:nth-child(2) strong { color: var(--acid); }
+.playoff-record small { margin-top: 6px; color: #767e78; font: .4rem var(--mono); letter-spacing: .12em; text-align: center; }
+.playoff-leaders { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid rgba(233,226,211,.13); }
+.playoff-leaders div { position: relative; padding: 16px 24px 15px; border-right: 1px solid rgba(233,226,211,.1); }
+.playoff-leaders div:last-child { border-right: 0; }
+.playoff-leaders small { display: block; color: #d3ad69; font: 600 .43rem var(--mono); letter-spacing: .14em; }
+.playoff-leaders strong { display: block; max-width: calc(100% - 52px); margin-top: 7px; color: #fff7e9; font: .82rem/1.15 var(--display); letter-spacing: -.02em; }
+.playoff-leaders b { position: absolute; right: 22px; bottom: 12px; color: var(--acid); font: 1.9rem/.9 var(--display); }
+.playoff-results { margin: 0; padding: 0; list-style: none; }
+.playoff-results li { display: grid; grid-template-columns: 58px minmax(0,1fr) auto 34px; padding: 13px 24px; border-bottom: 1px solid rgba(233,226,211,.08); align-items: center; gap: 12px; }
+.playoff-results li:last-child { border-bottom: 0; }
+.playoff-date { color: #767e78; font: .48rem var(--mono); letter-spacing: .1em; }
+.playoff-opponent { min-width: 0; }
+.playoff-opponent strong { display: block; overflow: hidden; color: #fff7e9; font: .8rem var(--display); letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.playoff-opponent small { display: block; margin-top: 4px; color: #8a928c; font: .45rem/1.4 var(--mono); letter-spacing: .08em; }
+.playoff-score { color: #fff7e9; font: 1.05rem var(--display); font-variant-numeric: tabular-nums; }
+.playoff-result { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid rgba(255,255,255,.2); color: #b4bab5; font: 700 .6rem var(--mono); }
+.playoff-result.result-w { border-color: var(--acid); color: #070908; background: var(--acid); }
+.playoff-result.result-l { border-color: #1c38f5; color: #fff; background: #1c38f5; }
+
+@media (max-width: 720px) {
+  .playoff-record { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .playoff-record div { min-height: 66px; border-bottom: 1px solid rgba(233,226,211,.08); }
+  .playoff-record div:nth-child(4) { border-right: 0; }
+  .playoff-leaders div { padding: 14px 16px 13px; }
+  .playoff-leaders strong { max-width: calc(100% - 38px); font-size: .7rem; }
+  .playoff-leaders b { right: 14px; font-size: 1.5rem; }
+  .playoff-results li { grid-template-columns: 44px minmax(0,1fr) auto 28px; padding: 12px 16px; gap: 9px; }
+  .playoff-result { width: 26px; height: 26px; }
 }
