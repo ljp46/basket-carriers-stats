@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-11-18T04:29:50.522519+00:00",
+  "checked_at": "2026-11-29T21:59:09.234904+00:00",
   "failures": [],
   "match_response_shapes": {
     "1991204:friendlyMatch": {
@@ -18,31 +18,31 @@
   "match_type_counts": {
     "1991204:friendlyMatch": 0,
     "1991204:leagueMatch": 10,
-    "1991204:playoffMatch": 0
+    "1991204:playoffMatch": 2
   },
-  "new_or_refreshed_matches": 10,
+  "new_or_refreshed_matches": 12,
   "ok": true,
   "overall_stats": {
     "1991204": {
-      "gamesPlayed": "51",
-      "gamesPlayedPlayoff": "0",
-      "goals": "174",
-      "goalsAgainst": "142",
-      "lastMatch0": "2",
-      "lastMatch1": "2",
+      "gamesPlayed": "53",
+      "gamesPlayedPlayoff": "2",
+      "goals": "189",
+      "goalsAgainst": "144",
+      "lastMatch0": "1",
+      "lastMatch1": "1",
       "lastMatch2": "2",
-      "lastOpponent0": "699375",
-      "lastOpponent1": "1418721",
-      "lastOpponent2": "740747",
+      "lastOpponent0": "781292",
+      "lastOpponent1": "2114215",
+      "lastOpponent2": "699375",
       "losses": "16",
       "ties": "7",
-      "wins": "28"
+      "wins": "30"
     }
   },
   "profiles_refreshed": 3,
   "source_club_ids": [
     "1991204"
   ],
-  "stored_matches": 51,
+  "stored_matches": 53,
   "waiting_for_club": false
 }
