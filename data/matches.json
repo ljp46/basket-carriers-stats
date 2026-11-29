@@ -6,7 +6,7 @@
     "playoff_summary": {
       "clean_sheets": 5,
       "draws": 7,
-      "games_played": 2,
+      "games_played": 53,
       "goal_difference": 45,
       "goals_against": 144,
       "goals_for": 189,
@@ -26,7 +26,7 @@
     ]
   },
   "former_players": [],
-  "last_updated": "2026-11-29T21:59:09.234904+00:00",
+  "last_updated": "2026-11-29T22:01:43.313275+00:00",
   "matches": [
     {
       "human_players": 3,
