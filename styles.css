@@ -1461,3 +1461,76 @@ a { color: inherit; }
   .playoff-results li { grid-template-columns: 44px minmax(0,1fr) auto 28px; padding: 12px 16px; gap: 9px; }
   .playoff-result { width: 26px; height: 26px; }
 }
+
+/* Five-link navigation */
+.route-nav a { min-width: 104px; padding: 0 16px; }
+@media (max-width: 720px) {
+  .site-header { grid-template-columns: auto minmax(0,1fr); gap: 10px; }
+  .route-nav { justify-self: end; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .route-nav::-webkit-scrollbar { display: none; }
+  .route-nav a { min-width: auto; padding: 0 6px; font-size: .58rem; letter-spacing: .06em; white-space: nowrap; }
+}
+
+/* Record book */
+.record-section { margin-bottom: 36px; }
+.record-section h2 { margin: 0 0 14px; color: var(--paper); font: 1.15rem var(--display); letter-spacing: -.02em; }
+.record-section h2 span { margin-right: 10px; color: var(--acid); font: .58rem var(--mono); letter-spacing: .1em; vertical-align: 3px; }
+/* Dividers are drawn by each card, so unused cells at the end of a row stay plain. */
+.record-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1px; border: 1px solid rgba(255,255,255,.12); background: #0b0d0f; }
+.record-card { box-shadow: 0 0 0 1px rgba(255,255,255,.1); }
+.record-card { position: relative; display: flex; min-height: 168px; padding: 18px 18px 16px; flex-direction: column; background: #0b0d0f; }
+.record-card.is-current { background: linear-gradient(160deg, rgba(240,210,74,.1), transparent 60%), #0b0d0f; }
+.record-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.record-card header small { color: #d3ad69; font: 600 .5rem var(--mono); letter-spacing: .14em; }
+.record-card header em { color: #6f7771; font: normal .42rem var(--mono); letter-spacing: .1em; white-space: nowrap; }
+.record-card > strong { margin: 10px 0 12px; color: #fff7e9; font: 2.6rem/.85 var(--display); letter-spacing: -.05em; }
+.record-card > strong span { margin-left: 8px; color: #767e78; font: .5rem var(--mono); letter-spacing: .14em; }
+.record-card ul { display: grid; margin: auto 0 0; padding: 0; list-style: none; gap: 8px; }
+.record-card li b { display: block; color: var(--paper); font: .74rem var(--display); letter-spacing: -.01em; }
+.record-card li span { display: block; margin-top: 3px; color: #8a928c; font: .47rem/1.45 var(--mono); letter-spacing: .06em; }
+.record-card li i { margin-left: 4px; padding: 1px 5px; color: #070908; background: var(--acid); font: normal 700 .42rem var(--mono); letter-spacing: .1em; }
+.record-more, .record-empty { margin: auto 0 0; color: #6f7771; font: .47rem var(--mono); letter-spacing: .1em; }
+.record-more { margin-top: 8px; }
+.record-empty-page { padding: 40px 0; color: var(--muted); font: .7rem var(--mono); letter-spacing: .12em; }
+
+/* Session match centre */
+.session-picker { align-items: stretch; flex-wrap: nowrap; gap: 0; border: 1px solid rgba(255,255,255,.14); width: fit-content; max-width: 100%; }
+.session-picker select { min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-right: 1px solid rgba(255,255,255,.12); border-left: 1px solid rgba(255,255,255,.12); color: var(--paper); background: #0c0e10; font: 600 .6rem var(--mono); letter-spacing: .08em; }
+.session-step { width: 44px; border: 0; color: var(--acid); background: transparent; font: 1.2rem var(--display); cursor: pointer; }
+.session-step:disabled { color: #3c423e; cursor: default; }
+.session-step:focus-visible, .session-picker select:focus-visible { outline: 2px solid var(--acid); outline-offset: -2px; }
+.session-head { margin: 18px 0 26px; border: 1px solid rgba(255,255,255,.12); background: #0b0d0f; }
+.session-head .compare-context { margin: 0; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.session-record { grid-template-columns: repeat(6, minmax(0,1fr)); }
+.compare-table.session-players thead th, .compare-table.match-table thead th { position: static; }
+.session-players thead th:first-child, .match-table thead th:first-child { width: 34%; }
+.match-card { margin-bottom: 18px; border: 1px solid rgba(255,255,255,.12); background: #0b0d0f; }
+.match-card > header { display: flex; padding: 16px 16px 14px; border-bottom: 1px solid rgba(240,210,74,.3); align-items: center; justify-content: space-between; gap: 14px; }
+.match-card > header small { color: #8a928c; font: .48rem var(--mono); letter-spacing: .1em; }
+.match-card > header h3 { margin: 6px 0 0; overflow-wrap: anywhere; color: #fff7e9; font: 1.15rem var(--display); letter-spacing: -.03em; }
+.comp { padding: 1px 5px; border: 1px solid rgba(255,255,255,.25); color: #c9cec9; font-weight: 700; }
+.comp-playoff { border-color: var(--acid); color: var(--acid); }
+.match-score { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.match-score strong { color: #fff7e9; font: 1.5rem var(--display); font-variant-numeric: tabular-nums; }
+.potm-star { display: block; margin-bottom: 4px; color: var(--acid); font: normal 700 .42rem var(--mono); letter-spacing: .1em; }
+.match-table td { font-size: .82rem; }
+.match-note { margin: 0; padding: 10px 16px 12px; color: #6f7771; font: .47rem/1.5 var(--mono); letter-spacing: .06em; }
+
+@media (max-width: 720px) {
+  .record-grid { grid-template-columns: 1fr 1fr; border-right: 0; border-left: 0; }
+  .record-section h2 { padding: 0 16px; }
+  .record-card { min-height: 150px; padding: 14px 12px 12px; }
+  .record-card header { flex-direction: column; gap: 3px; }
+  .record-card > strong { font-size: 2.05rem; }
+  .record-card li b { font-size: .64rem; }
+  .record-empty-page { padding: 30px 16px; }
+  .session-picker { margin: 0 16px; width: auto; }
+  .session-picker select { flex: 1; font-size: .52rem; }
+  .session-head, .match-card { border-right: 0; border-left: 0; }
+  .session-record { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .session-record div:nth-child(3), .session-record div:nth-child(6) { border-right: 0; }
+  .session-record div:nth-child(4) { border-right: 1px solid rgba(233,226,211,.1); }
+  .match-card > header h3 { font-size: .95rem; }
+  .match-score strong { font-size: 1.2rem; }
+  .match-table td { font-size: .72rem; }
+}

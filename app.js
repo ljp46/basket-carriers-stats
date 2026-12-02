@@ -39,6 +39,8 @@ let archive = { matches: [], profiles: [], last_updated: null };
 let legacy = { former_players: [] };
 let currentPlayer = null;
 let compareScope = "fc27";
+let recordsScope = "all";
+let selectedSession = null;
 let compareMode = "total";
 let currentScope = sessionStorage.getItem("bc-stat-scope") || "fc27";
 
@@ -46,7 +48,10 @@ function showRoute(name) {
   const target = pages.some((page) => page.dataset.page === name) ? name : "main";
   pages.forEach((page) => { const active = page.dataset.page === target; page.hidden = !active; page.classList.toggle("active", active); });
   routeLinks.forEach((link) => { const active = link.dataset.route === target; link.classList.toggle("active", active); if (link.closest("nav")) link.setAttribute("aria-current", active ? "page" : "false"); });
-  document.title = target === "museum" ? "THE MUSEUM — Wacky Wombats" : target === "compare" ? "HEAD TO HEAD — Wacky Wombats" : "WACKY WOMBATS — FC27";
+  // On phones the menu scrolls sideways; keep the current page's link in view.
+  document.querySelector(".route-nav a.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const titles = { museum: "THE MUSEUM", compare: "HEAD TO HEAD", records: "RECORD BOOK", sessions: "SESSION REPORT" };
+  document.title = titles[target] ? `${titles[target]} — Wacky Wombats` : "WACKY WOMBATS — FC27";
   document.body.dataset.route = target;
 }
 
@@ -393,6 +398,214 @@ function renderPlayoffs() {
   }).join("");
 }
 
+// Record book: single-game bests and runs from the Wacky Wombats archive.
+// Rows where a player logged 0 minutes never count (see aggregate()).
+const tookPitch = (row) => Boolean(row) && !(row.seconds_played !== undefined && Number(row.seconds_played) === 0);
+const chronological = (matches) => [...matches].sort((a, b) => a.timestamp - b.timestamp);
+const shortDate = (timestamp) => new Date(timestamp * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase();
+const clockTime = (timestamp) => new Date(timestamp * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const playerName = (displayName) => escapeHtml(PLAYER_META[displayName]?.name || String(displayName).toUpperCase());
+const matchLine = (match) => `vs ${escapeHtml(match.opponent?.name || "Unknown club")} · ${shortDate(match.timestamp)} · ${match.result} ${match.score_for}–${match.score_against}`;
+const COMPETITION = { leagueMatch: "LEAGUE", playoffMatch: "PLAYOFF", friendlyMatch: "FRIENDLY" };
+
+const SINGLE_GAME_RECORDS = [
+  { label: "GOALS", value: (r) => r.goals },
+  { label: "ASSISTS", value: (r) => r.assists },
+  { label: "GOAL CONTRIBUTIONS", value: (r) => Number(r.goals) + Number(r.assists) },
+  { label: "SECOND ASSISTS", value: (r) => r.second_assists },
+  { label: "SHOTS", value: (r) => r.shots },
+  { label: "PASSES COMPLETED", value: (r) => r.passes_made },
+  { label: "PASS ACCURACY", kind: "pct", note: "MIN. 20 PASSES", value: (r) => (r.passes_attempted >= 20 ? (r.passes_made / r.passes_attempted) * 100 : null) },
+  { label: "THROUGH PASSES", value: (r) => r.through_passes },
+  { label: "DRIBBLES", value: (r) => r.dribbles_completed },
+  { label: "TAKE-ONS", value: (r) => r.take_ons },
+  { label: "TACKLES WON", value: (r) => r.tackles_made },
+  { label: "TACKLE SUCCESS", kind: "pct", note: "MIN. 5 TACKLES", value: (r) => (r.tackles_attempted >= 5 ? (r.tackles_made / r.tackles_attempted) * 100 : null) },
+  { label: "INTERCEPTIONS", value: (r) => r.interceptions },
+];
+const PLAYER_STREAKS = [
+  { label: "SCORING RUN", test: (r) => r.goals > 0 },
+  { label: "ASSIST RUN", test: (r) => r.assists > 0 },
+  { label: "GOAL CONTRIBUTION RUN", test: (r) => r.goals + r.assists > 0 },
+  { label: "POTM RUN", test: (r) => r.motm > 0 },
+];
+const TEAM_RUNS = [
+  { label: "WINNING RUN", test: (m) => m.result === "W" },
+  { label: "UNBEATEN RUN", test: (m) => m.result !== "L" },
+  { label: "SCORING RUN", test: (m) => Number(m.score_for) > 0 },
+];
+const PLAYOFF_TOTALS = [
+  { label: "APPEARANCES", key: "apps" }, { label: "GOALS", key: "goals" }, { label: "ASSISTS", key: "assists" },
+  { label: "GOAL CONTRIBUTIONS", value: (s) => s.goals + s.assists }, { label: "PLAYER OF THE MATCH", key: "motm" },
+  { label: "AVERAGE RATING", kind: "rating", note: "MIN. 2 APPS", value: (s) => (s.apps >= 2 ? s.averageRating : null) },
+  { label: "SHOTS", key: "shots" }, { label: "PASSES COMPLETED", key: "passesMade" }, { label: "DRIBBLES", key: "dribbles" },
+  { label: "TACKLES WON", key: "tacklesMade" }, { label: "INTERCEPTIONS", key: "interceptions" },
+];
+
+// Every entry tied on the top value, earliest first; no record until someone gets above zero.
+function topEntries(entries) {
+  const values = entries.map((entry) => entry.value).filter((value) => value !== null && value !== undefined && !Number.isNaN(value));
+  const top = values.length ? Math.max(...values) : 0;
+  if (!(top > 0)) return { value: null, holders: [] };
+  return { value: top, holders: entries.filter((entry) => entry.value !== null && Math.abs(entry.value - top) < 1e-9) };
+}
+
+function singleGameRecord(def, matches) {
+  const entries = [];
+  chronological(matches).forEach((match) => (match.players || []).forEach((row) => {
+    if (!tookPitch(row)) return;
+    const value = def.value(row);
+    entries.push({ value: value === null ? null : Number(value), who: playerName(row.display_name), detail: matchLine(match) });
+  }));
+  return topEntries(entries);
+}
+
+// Longest stretches of consecutive entries passing `test`, every one of that length.
+function longestRuns(entries, test) {
+  const runs = [];
+  let start = 0;
+  let length = 0;
+  entries.forEach((entry, index) => {
+    if (test(entry)) { if (!length) start = index; length += 1; return; }
+    if (length) runs.push({ start, end: index - 1, length });
+    length = 0;
+  });
+  if (length) runs.push({ start, end: entries.length - 1, length, current: true });
+  const best = Math.max(0, ...runs.map((run) => run.length));
+  return runs.filter((run) => best > 0 && run.length === best);
+}
+
+const runDetail = (first, last) => (first === last ? shortDate(first) : `${shortDate(first)} → ${shortDate(last)}`);
+
+// A player's run counts consecutive appearances, so games they missed don't break it.
+function playerStreakRecord(def, matches) {
+  const ordered = chronological(matches);
+  const names = [...new Set(ordered.flatMap((match) => (match.players || []).map((row) => row.display_name)))];
+  const entries = names.flatMap((name) => {
+    const apps = ordered.map((match) => ({ match, row: (match.players || []).find((row) => row.display_name === name) })).filter(({ row }) => tookPitch(row));
+    return longestRuns(apps, ({ row }) => def.test(row)).map((run) => ({
+      value: run.length, current: run.current, who: playerName(name), detail: runDetail(apps[run.start].match.timestamp, apps[run.end].match.timestamp),
+    }));
+  });
+  return topEntries(entries);
+}
+
+function teamRunRecord(def, matches) {
+  const ordered = chronological(matches);
+  return topEntries(longestRuns(ordered, def.test).map((run) => ({
+    value: run.length, current: run.current, who: "WACKY WOMBATS", detail: runDetail(ordered[run.start].timestamp, ordered[run.end].timestamp),
+  })));
+}
+
+function playoffTotalRecord(def, matches) {
+  return topEntries(PLAYER_ORDER.map((player) => {
+    const stats = aggregate(player, matches);
+    const value = def.value ? def.value(stats) : stats[def.key];
+    return { value: stats.apps ? value : null, who: playerName(player), detail: `${stats.apps} PLAYOFF APP${stats.apps === 1 ? "" : "S"}` };
+  }));
+}
+
+function recordCard(def, record, unit) {
+  const { value, holders } = record;
+  const text = value === null ? "—" : def.kind === "pct" ? `${Math.round(value)}%` : def.kind === "rating" ? value.toFixed(1) : String(value);
+  const shown = holders.slice(0, 3);
+  const list = value === null
+    ? `<p class="record-empty">NOT SET YET</p>`
+    : `<ul>${shown.map((holder) => `<li><b>${holder.who}</b><span>${holder.detail}${holder.current ? " <i>CURRENT</i>" : ""}</span></li>`).join("")}</ul>${holders.length > 3 ? `<p class="record-more">+${holders.length - 3} MORE</p>` : ""}`;
+  return `<article class="record-card${holders.some((holder) => holder.current) ? " is-current" : ""}">
+    <header><small>${def.label}</small>${def.note ? `<em>${def.note}</em>` : ""}</header>
+    <strong>${text}${unit && value !== null ? `<span>${unit}</span>` : ""}</strong>
+    ${list}
+  </article>`;
+}
+
+function renderRecords() {
+  const host = document.querySelector("#record-book");
+  if (!host) return;
+  const playoffs = recordsScope === "playoffs";
+  const matches = playoffs ? playoffMatches() : archive.matches || [];
+  const section = (index, title, cards) => `<section class="record-section"><h2><span>${String(index).padStart(2, "0")}</span>${title}</h2><div class="record-grid">${cards.join("")}</div></section>`;
+  const single = SINGLE_GAME_RECORDS.map((def) => recordCard(def, singleGameRecord(def, matches)));
+  const streaks = PLAYER_STREAKS.map((def) => recordCard(def, playerStreakRecord(def, matches), "GAMES"));
+  const team = TEAM_RUNS.map((def) => recordCard(def, teamRunRecord(def, matches), "GAMES"));
+  const sections = playoffs
+    ? [["SINGLE-GAME RECORDS · PLAYOFF GAMES", single], ["PLAYOFF TOTALS", PLAYOFF_TOTALS.map((def) => recordCard(def, playoffTotalRecord(def, matches)))], ["PLAYER STREAKS · PLAYOFF GAMES", streaks], ["TEAM RUNS · PLAYOFF GAMES", team]]
+    : [["SINGLE-GAME RECORDS", single], ["PLAYER STREAKS", streaks], ["TEAM RUNS", team]];
+  host.innerHTML = matches.length ? sections.map(([title, cards], index) => section(index + 1, title, cards)).join("") : `<p class="record-empty-page">${playoffs ? "NO PLAYOFF GAMES YET." : "NO MATCHES YET."}</p>`;
+  document.querySelector("#records-context").textContent = `${playoffs ? "PLAYOFF GAMES ONLY" : "ALL GAMES"} · ${matchCount(matches.length)} · STREAKS COUNT CONSECUTIVE APPEARANCES ACROSS SESSIONS`;
+  document.querySelectorAll("[data-records-scope]").forEach((button) => {
+    const active = button.dataset.recordsScope === recordsScope;
+    button.classList.toggle("active", active); button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+// Match centre: one session at a time, oldest session first in the list.
+function sessionsOf(matches) {
+  const ordered = chronological(matches);
+  const sessions = [];
+  ordered.forEach((match, index) => {
+    if (!index || match.timestamp - ordered[index - 1].timestamp > 60 * 60) sessions.push([]);
+    sessions[sessions.length - 1].push(match);
+  });
+  return sessions;
+}
+
+const resultLine = (matches) => ["W", "D", "L"].map((result) => `${matches.filter((match) => match.result === result).length}${result}`).join(" ");
+const MATCH_ROWS = [
+  ["MINUTES", (r) => Math.round(Number(r.seconds_played || 0) / 60)],
+  ["GOALS", (r) => r.goals], ["ASSISTS", (r) => r.assists], ["RATING", (r) => Number(r.rating || 0).toFixed(1)],
+  ["SHOTS", (r) => r.shots], ["SECOND ASSISTS", (r) => r.second_assists],
+  ["PASSES", (r) => `${r.passes_made}/${r.passes_attempted}`], ["PASS ACCURACY", (r) => percent(r.passes_made, r.passes_attempted)],
+  ["THROUGH PASSES", (r) => r.through_passes], ["DRIBBLES", (r) => r.dribbles_completed],
+  ["TACKLES", (r) => `${r.tackles_made}/${r.tackles_attempted}`], ["INTERCEPTIONS", (r) => r.interceptions],
+];
+
+function matchCard(match, number) {
+  const rows = (match.players || []).filter(tookPitch)
+    .sort((a, b) => (PLAYER_ORDER.indexOf(a.display_name) + 1 || 99) - (PLAYER_ORDER.indexOf(b.display_name) + 1 || 99));
+  const benched = (match.players || []).filter((row) => !tookPitch(row)).map((row) => playerName(row.display_name));
+  const head = `<tr><th scope="col"><span class="compare-corner">GAME ${number}</span></th>${rows.map((row) => `<th scope="col">${row.motm > 0 ? '<i class="potm-star" title="Player of the match">★ POTM</i>' : ""}<strong>${playerName(row.display_name).split(" ").pop()}</strong></th>`).join("")}</tr>`;
+  const body = MATCH_ROWS.map(([label, value]) => `<tr><th scope="row">${label}</th>${rows.map((row) => `<td>${value(row)}</td>`).join("")}</tr>`).join("");
+  return `<article class="match-card">
+    <header>
+      <div><small>${clockTime(match.timestamp)} · <b class="comp comp-${(COMPETITION[match.match_type] || "LEAGUE").toLowerCase()}">${COMPETITION[match.match_type] || "LEAGUE"}</b>${match.winner_by_dnf ? " · OPPONENT QUIT" : ""}</small>
+      <h3>${escapeHtml(match.opponent?.name || "Unknown club")}</h3></div>
+      <div class="match-score"><strong>${match.score_for}–${match.score_against}</strong><span class="playoff-result result-${match.result.toLowerCase()}">${match.result}</span></div>
+    </header>
+    ${rows.length ? `<table class="compare-table match-table"><thead>${head}</thead><tbody>${body}</tbody></table>` : ""}
+    ${benched.length ? `<p class="match-note">${benched.join(" · ")} joined but didn't play (0 minutes), so it isn't counted.</p>` : ""}
+  </article>`;
+}
+
+function renderSessions() {
+  const select = document.querySelector("#session-select");
+  if (!select) return;
+  const sessions = sessionsOf(archive.matches || []);
+  const summary = document.querySelector("#session-summary");
+  const list = document.querySelector("#session-matches");
+  if (!sessions.length) { select.innerHTML = ""; summary.innerHTML = `<p class="record-empty-page">NO SESSIONS YET.</p>`; list.innerHTML = ""; return; }
+  const index = Math.min(Math.max(selectedSession ?? sessions.length - 1, 0), sessions.length - 1);
+  const session = sessions[index];
+
+  select.innerHTML = sessions.map((games, i) => `<option value="${i}">SESSION ${i + 1} · ${shortDate(games[0].timestamp)} · ${matchCount(games.length)} · ${resultLine(games)}</option>`).reverse().join("");
+  select.value = String(index);
+  document.querySelector('[data-session-step="-1"]').disabled = index === 0;
+  document.querySelector('[data-session-step="1"]').disabled = index === sessions.length - 1;
+
+  const goalsFor = session.reduce((sum, match) => sum + Number(match.score_for || 0), 0);
+  const goalsAgainst = session.reduce((sum, match) => sum + Number(match.score_against || 0), 0);
+  const playoffs = session.filter((match) => match.match_type === "playoffMatch").length;
+  const tiles = [["GAMES", session.length], ["WON", session.filter((m) => m.result === "W").length], ["DRAWN", session.filter((m) => m.result === "D").length], ["LOST", session.filter((m) => m.result === "L").length], ["GOALS FOR", goalsFor], ["AGAINST", goalsAgainst]];
+  const players = PLAYER_ORDER.map((player) => ({ player, stats: aggregate(player, session) })).filter(({ stats }) => stats.apps);
+  summary.innerHTML = `<div class="session-head">
+      <p class="compare-context">SESSION ${index + 1} OF ${sessions.length} · ${shortDate(session[0].timestamp)} · ${clockTime(session[0].timestamp)}–${clockTime(session[session.length - 1].timestamp)}${playoffs ? ` · ${playoffs} PLAYOFF GAME${playoffs === 1 ? "" : "S"}` : ""}</p>
+      <div class="playoff-record session-record">${tiles.map(([label, value]) => `<div><strong>${value}</strong><small>${label}</small></div>`).join("")}</div>
+      <table class="compare-table session-players"><thead><tr><th scope="col"><span class="compare-corner">SESSION TOTALS</span></th>${["APPS", "G", "A", "AVG", "POTM"].map((label) => `<th scope="col"><strong>${label}</strong></th>`).join("")}</tr></thead>
+      <tbody>${players.map(({ player, stats }) => `<tr><th scope="row">${playerName(player)}</th><td>${stats.apps}</td><td>${stats.goals}</td><td>${stats.assists}</td><td>${stats.averageRating.toFixed(1)}</td><td>${stats.motm}</td></tr>`).join("")}</tbody></table>
+    </div>`;
+  list.innerHTML = session.map((match, i) => matchCard(match, i + 1)).join("");
+}
+
 function renderDossier() {
   if (!currentPlayer) return;
   const meta = PLAYER_META[currentPlayer];
@@ -455,6 +668,8 @@ function updateMainCards() {
   renderLegacyTracking();
   renderPlayoffs();
   renderCompare();
+  renderRecords();
+  renderSessions();
 }
 
 async function loadArchive() {
@@ -496,6 +711,13 @@ squadCards.forEach((card) => {
 });
 
 document.querySelectorAll("[data-compare-scope]").forEach((button) => button.addEventListener("click", () => { compareScope = button.dataset.compareScope; renderCompare(); }));
+document.querySelector("#session-select").addEventListener("change", (event) => { selectedSession = Number(event.target.value); renderSessions(); });
+document.querySelectorAll("[data-session-step]").forEach((button) => button.addEventListener("click", () => {
+  const last = sessionsOf(archive.matches || []).length - 1;
+  selectedSession = Math.min(Math.max((selectedSession ?? last) + Number(button.dataset.sessionStep), 0), last);
+  renderSessions();
+}));
+document.querySelectorAll("[data-records-scope]").forEach((button) => button.addEventListener("click", () => { recordsScope = button.dataset.recordsScope; renderRecords(); }));
 document.querySelectorAll("[data-compare-mode]").forEach((button) => button.addEventListener("click", () => { compareMode = button.dataset.compareMode; renderCompare(); }));
 
 dossier.querySelector(".dossier-close").addEventListener("click", () => dossier.close());

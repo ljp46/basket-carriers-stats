@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Mono:wght@400;500&amp;family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" href="assets/wacky-wombats-crest-64.png" />
-    <link rel="stylesheet" href="styles.css?v=32" />
+    <link rel="stylesheet" href="styles.css?v=33" />
   </head>
   <body>
     <div class="noise" aria-hidden="true"></div>
@@ -22,7 +22,9 @@
       <nav class="route-nav" aria-label="Primary navigation">
         <a href="#main" data-route="main" class="active"><span>01</span> Main</a>
         <a href="#compare" data-route="compare"><span>02</span> Compare</a>
-        <a href="#museum" data-route="museum"><span>03</span> Museum</a>
+        <a href="#records" data-route="records"><span>03</span> Records</a>
+        <a href="#sessions" data-route="sessions"><span>04</span> Sessions</a>
+        <a href="#museum" data-route="museum"><span>05</span> Museum</a>
       </nav>
       <div class="system-state"><i></i> WACKY WOMBATS · FC27</div>
     </header>
@@ -462,6 +464,41 @@
           <table class="compare-table" id="compare-table"></table>
         </div>
       </section>
+
+      <section class="route-page compare-page records-page" data-page="records" aria-labelledby="records-title" hidden>
+        <div class="compare-intro">
+          <div>
+            <p class="overline">WACKY WOMBATS · FC27 RECORD BOOK</p>
+            <h1 id="records-title">RECORD<br /><strong>BOOK</strong></h1>
+          </div>
+          <p>The best single-game performances and longest runs of the Wacky Wombats era. Shared records list everyone who holds them.</p>
+        </div>
+        <div class="compare-controls">
+          <div class="compare-toggle" role="group" aria-label="Which games count">
+            <button type="button" data-records-scope="all" class="active" aria-pressed="true">ALL GAMES</button>
+            <button type="button" data-records-scope="playoffs" aria-pressed="false">PLAYOFFS</button>
+          </div>
+        </div>
+        <p class="compare-context" id="records-context">LOADING RECORD BOOK</p>
+        <div id="record-book"></div>
+      </section>
+
+      <section class="route-page compare-page sessions-page" data-page="sessions" aria-labelledby="sessions-title" hidden>
+        <div class="compare-intro">
+          <div>
+            <p class="overline">WACKY WOMBATS · MATCH CENTRE</p>
+            <h1 id="sessions-title">SESSION<br /><strong>REPORT</strong></h1>
+          </div>
+          <p>Every match from one session, game by game. A session ends after a break of more than an hour.</p>
+        </div>
+        <div class="compare-controls session-picker">
+          <button type="button" class="session-step" data-session-step="-1" aria-label="Older session">‹</button>
+          <select id="session-select" aria-label="Choose a session"></select>
+          <button type="button" class="session-step" data-session-step="1" aria-label="Newer session">›</button>
+        </div>
+        <div id="session-summary"></div>
+        <div id="session-matches"></div>
+      </section>
     </main>
 
     <dialog class="player-dossier" id="player-dossier" aria-labelledby="dossier-name">
@@ -511,6 +548,6 @@
       </div>
     </dialog>
 
-    <script src="app.js?v=28" defer></script>
+    <script src="app.js?v=29" defer></script>
   </body>
 </html>
