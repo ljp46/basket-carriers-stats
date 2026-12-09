@@ -11,7 +11,7 @@ const LEGACY_ARCHIVE = "data/archive/basket-carriers-fc27.json";
 
 // Everyone starts from zero at Wacky Wombats, so no season offsets apply.
 const PLAYER_META = {
-  Magician: { name: "LITTLE MAGICIAN", number: "4", image: "assets/little-magician-signing.webp?v=2", position: "CB" },
+  Magician: { name: "LITTLE MAGICIAN", number: "4", image: "assets/little-magician-signing.webp?v=3", position: "CB" },
   Banks: { name: "ROBIN BANKS", number: "32", image: "assets/robin-banks-signing.webp?v=3", position: "ST" },
   Lamin: { name: "LAMIN JAWARA", number: "47", image: "assets/lamin-jawara-wombats.webp?v=3", position: "CM / CDM" },
 };
