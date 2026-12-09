@@ -423,6 +423,12 @@ const SINGLE_GAME_RECORDS = [
   { label: "TACKLE SUCCESS", kind: "pct", note: "MIN. 5 TACKLES", value: (r) => (r.tackles_attempted >= 5 ? (r.tackles_made / r.tackles_attempted) * 100 : null) },
   { label: "INTERCEPTIONS", value: (r) => r.interceptions },
 ];
+// Clean sheets only count for games played in goal or defence (EA's per-match position).
+const DEFENSIVE_POSITIONS = new Set(["goalkeeper", "defender"]);
+const playedInDefence = (row) => DEFENSIVE_POSITIONS.has(row.position_group);
+const CLEAN_SHEET_NOTE = "GK OR DEFENCE ONLY";
+const CLEAN_SHEET_RUN = { label: "CLEAN SHEET RUN", note: CLEAN_SHEET_NOTE, eligible: playedInDefence, test: (row, match) => Number(match.score_against) === 0 };
+
 const PLAYER_STREAKS = [
   { label: "SCORING RUN", test: (r) => r.goals > 0 },
   { label: "ASSIST RUN", test: (r) => r.assists > 0 },
@@ -482,12 +488,22 @@ function playerStreakRecord(def, matches) {
   const ordered = chronological(matches);
   const names = [...new Set(ordered.flatMap((match) => (match.players || []).map((row) => row.display_name)))];
   const entries = names.flatMap((name) => {
-    const apps = ordered.map((match) => ({ match, row: (match.players || []).find((row) => row.display_name === name) })).filter(({ row }) => tookPitch(row));
-    return longestRuns(apps, ({ row }) => def.test(row)).map((run) => ({
+    const apps = ordered.map((match) => ({ match, row: (match.players || []).find((row) => row.display_name === name) }))
+      .filter(({ row }) => tookPitch(row) && (!def.eligible || def.eligible(row)));
+    return longestRuns(apps, ({ row, match }) => def.test(row, match)).map((run) => ({
       value: run.length, current: run.current, who: playerName(name), detail: runDetail(apps[run.start].match.timestamp, apps[run.end].match.timestamp),
     }));
   });
   return topEntries(entries);
+}
+
+function cleanSheetRecord(matches) {
+  const names = [...new Set(matches.flatMap((match) => (match.players || []).map((row) => row.display_name)))];
+  return topEntries(names.map((name) => {
+    const games = matches.filter((match) => (match.players || []).some((row) => row.display_name === name && tookPitch(row) && playedInDefence(row)));
+    const clean = games.filter((match) => Number(match.score_against) === 0).length;
+    return { value: clean, who: playerName(name), detail: `${clean} IN ${games.length} GAME${games.length === 1 ? "" : "S"} IN GOAL OR DEFENCE` };
+  }));
 }
 
 function teamRunRecord(def, matches) {
@@ -528,9 +544,13 @@ function renderRecords() {
   const single = SINGLE_GAME_RECORDS.map((def) => recordCard(def, singleGameRecord(def, matches)));
   const streaks = PLAYER_STREAKS.map((def) => recordCard(def, playerStreakRecord(def, matches), "GAMES"));
   const team = TEAM_RUNS.map((def) => recordCard(def, teamRunRecord(def, matches), "GAMES"));
+  const cleanSheets = [
+    recordCard({ label: "CLEAN SHEETS", note: CLEAN_SHEET_NOTE }, cleanSheetRecord(matches)),
+    recordCard(CLEAN_SHEET_RUN, playerStreakRecord(CLEAN_SHEET_RUN, matches), "GAMES"),
+  ];
   const sections = playoffs
-    ? [["SINGLE-GAME RECORDS · PLAYOFF GAMES", single], ["PLAYOFF TOTALS", PLAYOFF_TOTALS.map((def) => recordCard(def, playoffTotalRecord(def, matches)))], ["PLAYER STREAKS · PLAYOFF GAMES", streaks], ["TEAM RUNS · PLAYOFF GAMES", team]]
-    : [["SINGLE-GAME RECORDS", single], ["PLAYER STREAKS", streaks], ["TEAM RUNS", team]];
+    ? [["SINGLE-GAME RECORDS · PLAYOFF GAMES", single], ["PLAYOFF TOTALS", PLAYOFF_TOTALS.map((def) => recordCard(def, playoffTotalRecord(def, matches)))], ["PLAYER STREAKS · PLAYOFF GAMES", streaks], ["CLEAN SHEETS · PLAYOFF GAMES", cleanSheets], ["TEAM RUNS · PLAYOFF GAMES", team]]
+    : [["SINGLE-GAME RECORDS", single], ["PLAYER STREAKS", streaks], ["CLEAN SHEETS", cleanSheets], ["TEAM RUNS", team]];
   host.innerHTML = matches.length ? sections.map(([title, cards], index) => section(index + 1, title, cards)).join("") : `<p class="record-empty-page">${playoffs ? "NO PLAYOFF GAMES YET." : "NO MATCHES YET."}</p>`;
   document.querySelector("#records-context").textContent = `${playoffs ? "PLAYOFF GAMES ONLY" : "ALL GAMES"} · ${matchCount(matches.length)} · STREAKS COUNT CONSECUTIVE APPEARANCES ACROSS SESSIONS`;
   document.querySelectorAll("[data-records-scope]").forEach((button) => {
