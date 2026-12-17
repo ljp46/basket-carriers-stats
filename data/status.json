@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-16T07:00:23.991863+00:00",
+  "checked_at": "2026-12-17T13:21:13.406561+00:00",
   "failures": [],
   "match_response_shapes": {
     "1991204:friendlyMatch": {
@@ -18,9 +18,9 @@
   "match_type_counts": {
     "1991204:friendlyMatch": 0,
     "1991204:leagueMatch": 10,
-    "1991204:playoffMatch": 0
+    "1991204:playoffMatch": 1
   },
-  "new_or_refreshed_matches": 10,
+  "new_or_refreshed_matches": 11,
   "ok": true,
   "overall_stats": {
     "1991204": {
