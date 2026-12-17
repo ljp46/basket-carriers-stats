@@ -11,7 +11,7 @@ const LEGACY_ARCHIVE = "data/archive/basket-carriers-fc27.json";
 
 // Everyone starts from zero at Wacky Wombats, so no season offsets apply.
 const PLAYER_META = {
-  Magician: { name: "LITTLE MAGICIAN", number: "4", image: "assets/little-magician-signing.webp?v=3", position: "CB" },
+  Magician: { name: "LITTLE MAGICIAN", number: "14", image: "assets/little-magician-signing.webp?v=4", position: "CM / CDM" },
   Banks: { name: "ROBIN BANKS", number: "32", image: "assets/robin-banks-signing.webp?v=3", position: "ST" },
   Lamin: { name: "LAMIN JAWARA", number: "47", image: "assets/lamin-jawara-wombats.webp?v=3", position: "CM / CDM" },
 };
@@ -459,7 +459,8 @@ function topEntries(entries) {
 function singleGameRecord(def, matches) {
   const entries = [];
   chronological(matches).forEach((match) => (match.players || []).forEach((row) => {
-    if (!tookPitch(row)) return;
+    // An "Any" game credits one player with the whole team's numbers (see collect.py).
+    if (!tookPitch(row) || row.any_position) return;
     const value = def.value(row);
     entries.push({ value: value === null ? null : Number(value), who: playerName(row.display_name), detail: matchLine(match) });
   }));
@@ -584,6 +585,7 @@ function matchCard(match, number) {
   const rows = (match.players || []).filter(tookPitch)
     .sort((a, b) => (PLAYER_ORDER.indexOf(a.display_name) + 1 || 99) - (PLAYER_ORDER.indexOf(b.display_name) + 1 || 99));
   const benched = (match.players || []).filter((row) => !tookPitch(row)).map((row) => playerName(row.display_name));
+  const anyPosition = (match.players || []).filter((row) => tookPitch(row) && row.any_position).map((row) => playerName(row.display_name));
   const head = `<tr><th scope="col"><span class="compare-corner">GAME ${number}</span></th>${rows.map((row) => `<th scope="col">${row.motm > 0 ? '<i class="potm-star" title="Player of the match">★ POTM</i>' : ""}<strong>${playerName(row.display_name).split(" ").pop()}</strong></th>`).join("")}</tr>`;
   const body = MATCH_ROWS.map(([label, value]) => `<tr><th scope="row">${label}</th>${rows.map((row) => `<td>${value(row)}</td>`).join("")}</tr>`).join("");
   return `<article class="match-card">
@@ -594,6 +596,7 @@ function matchCard(match, number) {
     </header>
     ${rows.length ? `<table class="compare-table match-table"><thead>${head}</thead><tbody>${body}</tbody></table>` : ""}
     ${benched.length ? `<p class="match-note">${benched.join(" · ")} joined but didn't play (0 minutes), so it isn't counted.</p>` : ""}
+    ${anyPosition.length ? `<p class="match-note">${anyPosition.join(" · ")} played the "Any" position, so EA credited them with the whole team's passes and tackles. This game doesn't count towards single-game records.</p>` : ""}
   </article>`;
 }
 

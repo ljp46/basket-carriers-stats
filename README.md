@@ -6,11 +6,13 @@ The collector runs hourly through GitHub Actions, keeps matches beyond EA's roll
 
 ## Wacky Wombats (from 29 October 2026)
 
-The squad moved to a new club, WACKY WOMBATS. The collector now archives that club, with `kidljp46` as Little Magician (4, CB; was 88, CM/CAM), `Leechy1234335` as Robin Banks (32) and `Sidney257965`/`Joe97618` as Lamin Jawara. Everyone starts from zero at the new club.
+The squad moved to a new club, WACKY WOMBATS. The collector now archives that club, with `kidljp46` as Little Magician (14, CM/CDM; earlier 4 at CB and 88 at CM/CAM), `Leechy1234335` as Robin Banks (32) and `Sidney257965`/`Joe97618` as Lamin Jawara. Everyone starts from zero at the new club.
 
 The club ID is `1991204`, found by name after the first match on 29 October 2026 and now set in `config.json`. For a future club, `club_id` can be left blank: each run then searches EA for the exact club name and only accepts a same-name club whose matches include a configured player. The first match found stores the ID in `data/matches.json`, and later runs reuse it. Until then the run stays green and reports `waiting_for_club` in `data/status.json`.
 
 Basket Carriers is retired. Its FC27 archive is frozen in `data/archive/basket-carriers-fc27.json` (with its old config alongside), and the collector never writes to it. That file's `former_players` holds the frozen careers of Wormax, Trey and Basket Carriers-era Lamin, which the dashboard shows in the museum and on the honours wall. The main page shows the Wacky Wombats squad from `data/matches.json` and ignores that file until it holds the new club.
+
+Games where a player picked EA's "Any" position (controlling the whole team) credit them with the team's passes and tackles. List those match IDs under `any_position_games` in `config.json`; the collector tags the rows and the dashboard leaves them out of single-game records.
 
 Player images in `assets/` are 800×1200 transparent cutouts, bottom-aligned. When replacing one, keep that format and bump its `?v=` query in `index.html` and `app.js` so browsers fetch the new file.
 

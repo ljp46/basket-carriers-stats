@@ -1366,6 +1366,7 @@
           "through_passes": 1
         },
         {
+          "any_position": true,
           "archetype_id": "12",
           "assists": 1,
           "display_name": "Banks",
@@ -1540,6 +1541,7 @@
           "through_passes": 0
         },
         {
+          "any_position": true,
           "archetype_id": "12",
           "assists": 3,
           "display_name": "Banks",
@@ -1604,6 +1606,7 @@
           "through_passes": 0
         },
         {
+          "any_position": true,
           "archetype_id": "12",
           "assists": 2,
           "display_name": "Banks",
@@ -1668,6 +1671,7 @@
           "through_passes": 3
         },
         {
+          "any_position": true,
           "archetype_id": "12",
           "assists": 1,
           "display_name": "Banks",
@@ -1796,6 +1800,7 @@
           "through_passes": 7
         },
         {
+          "any_position": true,
           "archetype_id": "12",
           "assists": 2,
           "display_name": "Banks",

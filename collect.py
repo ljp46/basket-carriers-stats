@@ -595,11 +595,22 @@ def main() -> None:
     matches = sorted(by_id.values(), key=lambda match: match["timestamp"], reverse=True)
     # Reapply identity history across the entire archive. A replacement account
     # can be named later without losing matches that fell out of EA's recent 10.
+    # Games where a player picked EA's "Any" position, controlling the whole team,
+    # credit them with the team's passes and tackles. Mark those rows so the
+    # dashboard can keep them out of single-game records.
+    any_games = {
+        gamertag.casefold(): {str(match_id) for match_id in match_ids}
+        for gamertag, match_ids in config.get("any_position_games", {}).items()
+    }
     for match in matches:
         for player in match.get("players", []):
             gamertag = player.get("gamertag")
             if gamertag:
                 player["display_name"] = match_display_name(gamertag, match["timestamp"], config)
+                if str(match["match_id"]) in any_games.get(gamertag.casefold(), set()):
+                    player["any_position"] = True
+                else:
+                    player.pop("any_position", None)
 
     updated_at = datetime.now(timezone.utc).isoformat()
     milestones = update_milestones(previous, profiles, matches, updated_at, config)
